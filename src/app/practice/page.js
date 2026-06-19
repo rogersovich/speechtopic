@@ -153,10 +153,11 @@ function PracticeContent() {
   const adjustDuration = (amount) => {
     if (isRecording || recorderStatus === "Processing") return;
     playSound(400, 0.08, "triangle");
-    setTotalDuration((prev) => {
-      const next = prev + amount;
-      return next >= 30 ? next : 30; // Minimum 30 seconds
-    });
+    const next = Math.max(30, totalDuration + amount); // Minimum 30 seconds
+    // Set both in the same update so the ring never renders with a stale
+    // timeRemaining/totalDuration mismatch (which caused the progress flicker).
+    setTotalDuration(next);
+    setTimeRemaining(next);
   };
 
   // Start Voice Capture & Recording
@@ -389,10 +390,10 @@ function PracticeContent() {
 
         {/* LEFT COLUMN — topic + sample speech (scrolls internally on desktop) */}
         <div className="flex flex-col lg:min-h-0 lg:overflow-y-auto lg:pr-2">
-          {/* Topic header */}
-          <div className="mb-6">
-            <span className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">TOPIC</span>
-            <h1 className="text-3xl md:text-4xl xl:text-5xl font-extrabold font-serif tracking-tight text-slate-900 leading-tight">
+          {/* Topic header — mobile: gradient card (V2 Card Stack). Desktop: plain heading. */}
+          <div className="mb-6 lg:bg-transparent lg:p-0 lg:shadow-none rounded-[2rem] p-6 shadow-lg shadow-indigo-600/20 bg-gradient-to-br from-indigo-500 to-indigo-700 lg:bg-none">
+            <span className="block text-[10px] font-bold uppercase tracking-widest text-indigo-200 lg:text-slate-400 mb-2">TOPIC</span>
+            <h1 className="text-2xl md:text-4xl xl:text-5xl font-extrabold font-serif tracking-tight text-white lg:text-slate-900 leading-tight">
               {topic}
             </h1>
           </div>
@@ -433,8 +434,9 @@ function PracticeContent() {
           )}
         </div>
 
-        {/* RIGHT COLUMN — timer + record controls + transcript (fixed, no page scroll) */}
-        <div className="flex flex-col items-center justify-center lg:min-h-0 gap-6">
+        {/* RIGHT COLUMN — timer + record controls + transcript (fixed, no page scroll).
+            Mobile (V2 Card Stack): timer + controls live inside a white card. Desktop: bare column. */}
+        <div className="flex flex-col items-center justify-center lg:min-h-0 gap-6 bg-white border border-slate-200/60 rounded-[2rem] p-6 shadow-sm lg:bg-transparent lg:border-0 lg:rounded-none lg:p-0 lg:shadow-none">
 
           {/* Circular Progress Timer */}
           <div className="relative w-[240px] h-[240px] xl:w-[260px] xl:h-[260px] flex items-center justify-center shrink-0">
@@ -450,8 +452,13 @@ function PracticeContent() {
                 strokeDasharray={circumference}
                 strokeDashoffset={strokeDashoffset}
                 strokeLinecap="round"
-                className="transition-all ease-linear"
-                style={{ transitionDuration: isRecording ? "1000ms" : "300ms" }}
+                className="ease-linear"
+                style={{
+                  transitionProperty: "stroke-dashoffset",
+                  // Animate the sweep only while recording. When idle (e.g. adjusting the
+                  // duration with ±0:30), snap instantly so there's no crawling delay.
+                  transitionDuration: isRecording ? "1000ms" : "0ms",
+                }}
               />
             </svg>
 

@@ -9,7 +9,8 @@ import {
   Volume2,
   Mic,
   ArrowRight,
-  Clock
+  Clock,
+  ChevronDown
 } from "lucide-react";
 import SlotMachine from "./SlotMachine";
 import Frameworks from "./Frameworks";
@@ -41,6 +42,9 @@ export default function MainApp() {
   const [catDropdownOpen, setCatDropdownOpen] = useState(false);
 
   const dropdownRowRef = useRef(null);
+
+  // Mobile only: how-it-works collapsed by default to keep the slot machine in focus.
+  const [howItWorksOpen, setHowItWorksOpen] = useState(false);
 
   const closeAllDropdowns = () => {
     setLangDropdownOpen(false);
@@ -175,7 +179,7 @@ export default function MainApp() {
   }
 
   return (
-    <div className="w-full flex-grow flex flex-col justify-center items-center py-12 px-6 lg:px-12">
+    <div className="w-full flex-grow flex flex-col justify-center items-center py-6 lg:py-12 px-6 lg:px-12 max-lg:pb-28">
       {/* Tab Bar Navigation */}
       <div className="tab-bar">
         <button 
@@ -199,7 +203,7 @@ export default function MainApp() {
       </div>
 
       {/* Main Grid Wrapper */}
-      <div className="container mt-12 grid grid-cols-1 lg:grid-cols-2 gap-12 max-w-7xl mx-auto w-full items-start">
+      <div className="container mt-6 lg:mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12 max-w-7xl mx-auto w-full items-start">
         
         {/* LEFT PANEL - Layout info & interactive details */}
         <div className="left-panel flex flex-col items-start w-full text-left">
@@ -208,28 +212,43 @@ export default function MainApp() {
           <div className="mb-6">
             {currentMode === "topics" && (
               <>
-                <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 mb-2">Impromptu Speaking</h1>
+                <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900 mb-2">Impromptu Speaking</h1>
                 <p className="text-slate-500 font-medium leading-relaxed">Pull the lever to grab a topic, record your speech, and verify your performance.</p>
               </>
             )}
             {currentMode === "interview" && (
               <>
-                <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 mb-2">Interview Preparation</h1>
+                <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900 mb-2">Interview Preparation</h1>
                 <p className="text-slate-500 font-medium leading-relaxed">Practice behavioral and case-study questions utilizing dynamic structures.</p>
               </>
             )}
             {currentMode === "vocabulary" && (
               <>
-                <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 mb-2">Vocabulary Builder</h1>
+                <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-slate-900 mb-2">Vocabulary Builder</h1>
                 <p className="text-slate-500 font-medium leading-relaxed">Pick a vocabulary card, learn its meaning, and weave it into your response.</p>
               </>
             )}
           </div>
 
-          {/* How-it-works walkthrough — fills the left panel when no contextual card is shown.
-              Topics: always. Vocabulary: only until a word is landed (VocabCard replaces it). */}
-          {currentMode === "topics" && <HowItWorks mode="topics" />}
-          {currentMode === "vocabulary" && !landedTopic && <HowItWorks mode="vocabulary" />}
+          {/* How-it-works walkthrough — desktop: always shown. Mobile: collapsed behind a
+              toggle so the slot machine stays the focus. Topics: always. Vocab: until landed. */}
+          {((currentMode === "topics") || (currentMode === "vocabulary" && !landedTopic)) && (
+            <div className="w-full">
+              {/* mobile toggle */}
+              <button
+                onClick={() => setHowItWorksOpen((v) => !v)}
+                className="lg:hidden flex items-center gap-1.5 text-xs font-bold text-indigo-600 mb-3"
+              >
+                <HelpCircle className="w-4 h-4" />
+                <span>How it works</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${howItWorksOpen ? "rotate-180" : ""}`} />
+              </button>
+              {/* content: hidden on mobile unless toggled; always visible on desktop */}
+              <div className={`${howItWorksOpen ? "block" : "hidden"} lg:block`}>
+                <HowItWorks mode={currentMode === "vocabulary" ? "vocabulary" : "topics"} />
+              </div>
+            </div>
+          )}
 
           {/* Contextual Vocab Cards */}
           {currentMode === "vocabulary" && landedTopic && (
@@ -261,7 +280,7 @@ export default function MainApp() {
               <div className="relative">
                 <button 
                   onClick={(e) => { e.stopPropagation(); setLangDropdownOpen(!langDropdownOpen); setDiffDropdownOpen(false); setCatDropdownOpen(false); }}
-                  className="flex items-center gap-2 py-2.5 px-5 bg-white border border-slate-200/80 rounded-full font-semibold text-sm text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition duration-150 shadow-sm"
+                  className="flex items-center gap-2 py-2 px-3.5 sm:py-2.5 sm:px-5 bg-white border border-slate-200/80 rounded-full font-semibold text-xs sm:text-sm text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition duration-150"
                 >
                   <Globe className="w-4 h-4 text-slate-400" />
                   <span>{activeLangObj.label}</span>
@@ -288,7 +307,7 @@ export default function MainApp() {
               <div className="relative">
                 <button 
                   onClick={(e) => { e.stopPropagation(); setVocabLangDropdownOpen(!vocabLangDropdownOpen); setDiffDropdownOpen(false); setCatDropdownOpen(false); }}
-                  className="flex items-center gap-2 py-2.5 px-5 bg-white border border-slate-200/80 rounded-full font-semibold text-sm text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition duration-150 shadow-sm"
+                  className="flex items-center gap-2 py-2 px-3.5 sm:py-2.5 sm:px-5 bg-white border border-slate-200/80 rounded-full font-semibold text-xs sm:text-sm text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition duration-150"
                 >
                   <Globe className="w-4 h-4 text-slate-400" />
                   <span>{activeLangObj.label}</span>
@@ -315,10 +334,10 @@ export default function MainApp() {
               <div className="relative">
                 <button 
                   onClick={(e) => { e.stopPropagation(); setDiffDropdownOpen(!diffDropdownOpen); setLangDropdownOpen(false); setVocabLangDropdownOpen(false); setCatDropdownOpen(false); }}
-                  className="flex items-center gap-2 py-2.5 px-5 bg-white border border-slate-200/80 rounded-full font-semibold text-sm text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition duration-150 shadow-sm"
+                  className="flex items-center gap-2 py-2 px-3.5 sm:py-2.5 sm:px-5 bg-white border border-slate-200/80 rounded-full font-semibold text-xs sm:text-sm text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition duration-150"
                 >
                   <Settings className="w-4 h-4 text-slate-400" />
-                  <span>Difficulty: {activeDiffObj.label}</span>
+                  <span><span className="hidden sm:inline">Difficulty: </span>{activeDiffObj.label}</span>
                 </button>
                 {diffDropdownOpen && (
                   <div className="absolute top-[110%] left-0 lg:left-auto lg:right-0 w-48 bg-white border border-slate-200 rounded-2xl shadow-xl py-1 z-[100]">
@@ -342,10 +361,10 @@ export default function MainApp() {
               <div className="relative">
                 <button 
                   onClick={(e) => { e.stopPropagation(); setCatDropdownOpen(!catDropdownOpen); setLangDropdownOpen(false); setVocabLangDropdownOpen(false); setDiffDropdownOpen(false); }}
-                  className="flex items-center gap-2 py-2.5 px-5 bg-white border border-slate-200/80 rounded-full font-semibold text-sm text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition duration-150 shadow-sm"
+                  className="flex items-center gap-2 py-2 px-3.5 sm:py-2.5 sm:px-5 bg-white border border-slate-200/80 rounded-full font-semibold text-xs sm:text-sm text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition duration-150"
                 >
                   <HelpCircle className="w-4 h-4 text-slate-400" />
-                  <span>Category: {activeCatObj.label}</span>
+                  <span><span className="hidden sm:inline">Category: </span>{activeCatObj.label}</span>
                 </button>
                 {catDropdownOpen && (
                   <div className="absolute top-[110%] left-0 lg:left-auto lg:right-0 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl py-1 z-[100] max-h-60 overflow-y-auto">

@@ -425,7 +425,7 @@ export default function SlotMachine({ activeTopics, currentLang, currentVocabLan
   };
 
   return (
-    <div className="flex items-stretch w-full gap-6 mt-6">
+    <div className="flex items-stretch w-full gap-6 mt-0">
       <div className="flex-grow flex flex-col">
         {/* Slot Window Container */}
         <div 
@@ -439,13 +439,16 @@ export default function SlotMachine({ activeTopics, currentLang, currentVocabLan
           <div ref={reelStripRef} className="reel-strip" />
         </div>
 
-        {/* Spin Control & Timer Button Row */}
-        <div className="mt-8 flex flex-wrap justify-center items-center gap-4 w-full">
+        {/* Spin Control & Timer Button Row.
+            Mobile: sticky bottom bar, full-width buttons (slot stays the focus). Desktop: inline row. */}
+        <div className="mt-8 flex justify-center items-center gap-3 w-full
+                        max-lg:fixed max-lg:bottom-0 max-lg:inset-x-0 max-lg:mt-0 max-lg:px-5 max-lg:py-4
+                        max-lg:bg-white/95 max-lg:backdrop-blur-md max-lg:border-t max-lg:border-slate-200 max-lg:z-40">
           {/* Spin Machine Button */}
-          <button 
+          <button
             disabled={isSpinning}
             onClick={() => { playHandleClunk(); generateTopic(32); }}
-            className="flex items-center justify-center gap-2 py-3.5 px-10 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm rounded-full shadow-lg shadow-indigo-600/15 active:scale-[0.98] transition duration-150 disabled:opacity-40 cursor-pointer"
+            className="flex max-lg:flex-1 items-center justify-center gap-2 py-3.5 px-10 max-lg:px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base rounded-2xl lg:rounded-full shadow-lg shadow-indigo-600/15 active:scale-[0.98] transition duration-150 disabled:opacity-40 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-white" />
             <span>Spin!</span>
@@ -453,17 +456,17 @@ export default function SlotMachine({ activeTopics, currentLang, currentVocabLan
 
           {/* Start Timer Button */}
           {landedTopic ? (
-            <button 
+            <button
               onClick={onPracticeStart}
-              className="flex items-center justify-center gap-2.5 py-3.5 px-10 bg-white border-2 border-indigo-600 hover:bg-indigo-50 text-indigo-600 font-extrabold text-sm rounded-full shadow-md active:scale-[0.98] transition duration-150 cursor-pointer"
+              className="flex max-lg:flex-1 items-center justify-center gap-2.5 py-3.5 px-10 max-lg:px-4 bg-white border-2 border-indigo-600 hover:bg-indigo-50 text-indigo-600 font-extrabold text-base rounded-2xl lg:rounded-full shadow-md active:scale-[0.98] transition duration-150 cursor-pointer"
             >
               <span>Start Timer</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (
-            <button 
+            <button
               disabled
-              className="flex items-center justify-center gap-2.5 py-3.5 px-10 bg-slate-50 border border-slate-200 text-slate-400 font-bold text-sm rounded-full cursor-not-allowed select-none"
+              className="flex max-lg:flex-1 items-center justify-center gap-2.5 py-3.5 px-10 max-lg:px-4 bg-slate-50 border border-slate-200 text-slate-400 font-bold text-base rounded-2xl lg:rounded-full cursor-not-allowed select-none"
             >
               <span>Start Timer</span>
               <ArrowRight className="w-4 h-4" />
