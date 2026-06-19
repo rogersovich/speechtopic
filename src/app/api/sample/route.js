@@ -1,6 +1,8 @@
 // Server-side Cloudflare Workers AI proxy. Generates a short sample speech for a topic
 // so users who aren't fluent can read and imitate it. Keeps CF creds off the client.
 
+import { runCloudflareAI } from "@/lib/cloudflare";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -28,15 +30,6 @@ function splitSentences(raw) {
 }
 
 export async function POST(request) {
-  const accountId = process.env.CF_ACCOUNT_ID;
-  const apiToken = process.env.CF_API_TOKEN;
-  if (!accountId || !apiToken) {
-    return Response.json(
-      { error: "Cloudflare Workers AI is not configured. Set CF_ACCOUNT_ID and CF_API_TOKEN in .env.local." },
-      { status: 500 }
-    );
-  }
-
   let body;
   try {
     body = await request.json();
@@ -59,32 +52,15 @@ export async function POST(request) {
     `no title, no preamble, no numbering, no quotation marks.`;
 
   try {
-    const cfResponse = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`,
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: `Topic: ${topic}` },
-          ],
-          max_tokens: 400,
-          temperature: 0.7,
-        }),
-      }
-    );
+    const data = await runCloudflareAI(CF_MODEL, {
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `Topic: ${topic}` },
+      ],
+      max_tokens: 400,
+      temperature: 0.7,
+    }, false);
 
-    if (!cfResponse.ok) {
-      const errData = await cfResponse.json().catch(() => ({}));
-      const msg = errData?.errors?.[0]?.message || `Cloudflare AI failed with status ${cfResponse.status}`;
-      return Response.json({ error: msg }, { status: 502 });
-    }
-
-    const data = await cfResponse.json();
     const sentences = splitSentences(data?.result?.response);
     if (sentences.length === 0) {
       return Response.json({ error: "No sample speech generated." }, { status: 502 });

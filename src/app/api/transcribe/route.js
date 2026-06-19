@@ -2,33 +2,14 @@
 // Keeps CF_ACCOUNT_ID / CF_API_TOKEN off the client. One call, no polling.
 // Flow: receive audio FormData -> base64 -> POST to Whisper -> return transcript.
 
+import { runCloudflareAI } from "@/lib/cloudflare";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const CF_MODEL = "@cf/openai/whisper-large-v3-turbo";
-const FETCH_TIMEOUT_MS = 60000; // Whisper runs the whole job in one request
-
-// fetch with an abort timeout so a hung request can't block forever.
-async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 export async function POST(request) {
-  const accountId = process.env.CF_ACCOUNT_ID;
-  const apiToken = process.env.CF_API_TOKEN;
-  if (!accountId || !apiToken) {
-    return Response.json(
-      { error: "Cloudflare Workers AI is not configured. Set CF_ACCOUNT_ID and CF_API_TOKEN in .env.local." },
-      { status: 500 }
-    );
-  }
-
   let incoming;
   try {
     incoming = await request.formData();
@@ -48,26 +29,8 @@ export async function POST(request) {
     const bytes = Buffer.from(await audio.arrayBuffer());
     const base64Audio = bytes.toString("base64");
 
-    const cfResponse = await fetchWithTimeout(
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CF_MODEL}`,
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ audio: base64Audio, language: lang }),
-      }
-    );
+    const data = await runCloudflareAI(CF_MODEL, { audio: base64Audio, language: lang }, true);
 
-    if (!cfResponse.ok) {
-      const errData = await cfResponse.json().catch(() => ({}));
-      const msg = errData?.errors?.[0]?.message || `Cloudflare Whisper failed with status ${cfResponse.status}`;
-      console.error(`[transcribe] CF error: ${msg}`);
-      return Response.json({ error: msg }, { status: 502 });
-    }
-
-    const data = await cfResponse.json();
     // Transcript lives in result.text (and result.transcription_info.text on newer models).
     const result = data?.result || {};
     const text = result.text || result.transcription_info?.text || "";
@@ -87,7 +50,7 @@ export async function POST(request) {
           ? "Transcription is taking longer than expected. Please try recording again."
           : err.message || "Unexpected transcription error.",
       },
-      { status: isTimeout ? 504 : 500 }
+      { status: isTimeout ? 504 : 502 }
     );
   }
 }
